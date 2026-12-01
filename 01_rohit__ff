@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b10">
+<title>01_Rohit__ff</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#090b10;color:white;
+ font-family:Arial,sans-serif;
+ padding:18px 15px 90px;
+}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:15px 0 25px;
+}
+.logo{font-size:21px;font-weight:bold;color:#00e676}
+.badge{border:1px solid #00e676;color:#00e676;padding:7px 12px;border-radius:20px;font-size:12px}
+.search{width:100%;padding:14px;background:#171d27;border:1px solid #26313e;border-radius:12px;color:white;margin-bottom:20px}
+.upload{
+ background:linear-gradient(135deg,#103d2b,#15251f);
+ border:1px dashed #00e676;
+ border-radius:17px;padding:25px 12px;text-align:center;
+}
+.upload p{color:#b8c5be;margin:10px 0}
+.upload label{
+ display:inline-block;background:#00e676;color:black;
+ padding:13px 22px;border-radius:25px;font-weight:bold;
+ margin-top:10px;cursor:pointer
+}
+input[type=file]{display:none}
+h3{margin:25px 0 14px}
+#player{
+ display:none;background:#171d27;padding:12px;
+ border-radius:15px;margin-top:20px;
+}
+video,audio{width:100%;border-radius:10px;background:black}
+#playerName{font-size:15px;margin:12px 0;overflow-wrap:anywhere}
+.controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+button,select{
+ background:#26313e;color:white;border:0;
+ padding:11px;border-radius:9px;
+}
+button:active{background:#00e676;color:black}
+select{max-width:100%}
+.item{
+ background:#171d27;padding:13px;border-radius:12px;
+ margin-bottom:10px;display:flex;align-items:center;
+ justify-content:space-between;gap:8px;
+}
+.item span{font-size:13px;overflow-wrap:anywhere}
+.item button{background:#00e676;color:black}
+.empty{text-align:center;color:#87939d;padding:25px}
+.tabs{display:flex;gap:9px;margin:20px 0}
+.tabs button{border-radius:25px}
+.tabs .active{background:#00e676;color:black}
+.bottom{
+ position:fixed;bottom:0;left:0;width:100%;
+ background:#151a22;border-top:1px solid #26313e;
+ display:flex;justify-content:space-around;padding:17px 5px;
+ color:#00e676;font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">▶ 01_Rohit__ff</div>
+ <div class="badge">100% AD FREE</div>
+</header>
+
+<input class="search" id="search" placeholder="Search videos and music...">
+
+<div class="upload">
+ <h2>My Media Player</h2>
+ <p>Your personal video & music player</p>
+ <label for="files">＋ Choose Media</label>
+ <input id="files" type="file" accept="video/*,audio/*" multiple>
+</div>
+
+<div class="tabs">
+ <button class="active" onclick="filter('all',this)">All</button>
+ <button onclick="filter('video',this)">Videos</button>
+ <button onclick="filter('audio',this)">Music</button>
+</div>
+
+<div id="player">
+ <div id="playerName">Now Playing</div>
+ <video id="video" controls playsinline></video>
+ <audio id="audio" controls style="display:none"></audio>
+ <div class="controls">
+  <button onclick="seek(-10)">↶ 10s</button>
+  <button onclick="toggle()">▶ / ❚❚</button>
+  <button onclick="seek(10)">10s ↷</button>
+  <select id="speed" onchange="setSpeed()">
+   <option value="0.5">0.5x</option>
+   <option value="0.75">0.75x</option>
+   <option value="1" selected>1x</option>
+   <option value="1.25">1.25x</option>
+   <option value="1.5">1.5x</option>
+   <option value="2">2x</option>
+  </select>
+  <button onclick="fullScreen()">⛶ Fullscreen</button>
+  <button onclick="pictureInPicture()">PiP</button>
+ </div>
+</div>
+
+<h3>My Library</h3>
+<div id="library"><div class="empty">Choose media to get started</div></div>
+
+<div class="bottom">
+ <span>⌂ Home</span>
+ <span>▣ Videos</span>
+ <span>♫ Music</span>
+ <span>⚙ Settings</span>
+</div>
+
+<script>
+let media=[];
+let current=null;
+let activeFilter="all";
+
+const video=document.getElementById("video");
+const audio=document.getElementById("audio");
+
+document.getElementById("files").addEventListener("change",function(){
+ for(const file of this.files){
+  if(!file.type.startsWith("video/")&&!file.type.startsWith("audio/"))continue;
+  media.push({
+   file:file,
+   type:file.type.startsWith("video/")?"video":"audio",
+   url:URL.createObjectURL(file)
+  });
+ }
+ this.value="";
+ render();
+});
+
+function render(){
+ const library=document.getElementById("library");
+ const search=document.getElementById("search").value.toLowerCase();
+ library.innerHTML="";
+ const filtered=media.map((item,index)=>({...item,index})).filter(item=>
+  (activeFilter==="all"||item.type===activeFilter)&&
+  item.file.name.toLowerCase().includes(search)
+ );
+ if(!filtered.length){
+  library.innerHTML='<div class="empty">No media found</div>';
+  return;
+ }
+ filtered.forEach(item=>{
+  const row=document.createElement("div");
+  row.className="item";
+  const name=document.createElement("span");
+  name.textContent=(item.type==="video"?"🎬 ":"🎵 ")+item.file.name;
+  const play=document.createElement("button");
+  play.textContent="PLAY";
+  play.onclick=()=>playMedia(item.index);
+  row.append(name,play);
+  library.appendChild(row);
+ });
+}
+
+function playMedia(index){
+ current=media[index];
+ if(!current)return;
+ video.pause();audio.pause();
+ video.removeAttribute("src");
+ audio.removeAttribute("src");
+ video.load();audio.load();
+ document.getElementById("player").style.display="block";
+ document.getElementById("playerName").textContent=current.file.name;
+ if(current.type==="video"){
+  video.style.display="block";
+  audio.style.display="none";
+  video.src=current.url;
+  video.play().catch(()=>{});
+ }else{
+  video.style.display="none";
+  audio.style.display="block";
+  audio.src=current.url;
+  audio.play().catch(()=>{});
+ }
+ document.getElementById("player").scrollIntoView({behavior:"smooth"});
+}
+
+function activePlayer(){
+ return current?.type==="video"?video:audio;
+}
+
+function toggle(){
+ if(!current)return;
+ const p=activePlayer();
+ if(p.paused)p.play().catch(()=>{});
+ else p.pause();
+}
+
+function seek(seconds){
+ if(!current)return;
+ const p=activePlayer();
+ if(Number.isFinite(p.duration)){
+  p.currentTime=Math.max(0,Math.min(p.duration,p.currentTime+seconds));
+ }
+}
+
+function setSpeed(){
+ const speed=Number(document.getElementById("speed").value);
+ video.playbackRate=speed;
+ audio.playbackRate=speed;
+}
+
+function fullScreen(){
+ if(current?.type!=="video")return;
+ if(video.requestFullscreen)video.requestFullscreen().catch(()=>{});
+ else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
+}
+
+async function pictureInPicture(){
+ if(!current||current.type!=="video"||!document.pictureInPictureEnabled){
+  alert("PiP is not supported on this browser.");
+  return;
+ }
+ try{
+  if(document.pictureInPictureElement)await document.exitPictureInPicture();
+  else await video.requestPictureInPicture();
+ }catch(e){alert("PiP unavailable for this video.");}
+}
+
+function filter(type,button){
+ activeFilter=type;
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ render();
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+window.addEventListener("pagehide",()=>{
+ media.forEach(item=>URL.revokeObjectURL(item.url));
+});
+</script>
+</body>
+</html>
